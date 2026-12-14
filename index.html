@@ -197,20 +197,24 @@ const BEAD_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', CELL = 160;   // kit/
 const FRAMES = {1:{w:1010,h:1400,win:[.1218,.0836,.8822,.9086]},2:{w:793,h:1400,win:[.1538,.1071,.8474,.9007]},3:{w:967,h:1400,win:[.2203,.1464,.7725,.8586]},
   4:{w:894,h:1400,win:[.1119,.0907,.8893,.9779]},5:{w:925,h:1400,win:[.1773,.1293,.8097,.8614]},6:{w:975,h:1400,win:[.2051,.1579,.7938,.7364]},
   7:{w:943,h:1400,win:[.1622,.1193,.8452,.88]},8:{w:1358,h:1400,win:[.2356,.2357,.7666,.7514]},9:{w:1437,h:1400,win:[.2109,.2043,.7891,.7971]}};
+// title: the headline shown in the window until a design arrives; words in (brackets) become the smaller line underneath
+// spares: All I Wanted Was a Red Ryder BB Gun, This Is Why I Don't Leave the House (Until January 2nd), Misery Business: The War on Christmas,
+//   26 (Days Until Credit Card Debt Hits), Have Yourself a Very Orange Christmas (Sponsored by Good Dye Young), Santa Baby, I'm in the Business of Misery,
+//   'Twas the Night Before Warped Tour, Grandma Got Run Over by a Tour Bus
 // paper: the card colour under the lace (the design placeholder uses a paler version of it)
 const DAYS = [
-  { title: 'Merry & Bright', frame: 1, paper: '#f6c9d6', sticker: 'star-yellow' },
-  { title: 'Greetings', frame: 9, paper: '#d9cdf2', sticker: 'flower-green' },
-  { title: 'Tis the season', frame: 2, paper: '#fbe28a', sticker: 'star-pink' },
-  { title: 'Wish you were here', frame: 3, paper: '#bfe3d3', sticker: 'star-blue' },
-  { title: 'Sugar & spice', frame: 5, paper: '#bcd6f2', sticker: 'flower-purple' },
-  { title: 'Snow day', frame: 4, paper: '#f3ead8', sticker: 'star-blue' },
-  { title: 'Make a wish', frame: 6, paper: '#f6c9d6', sticker: 'star-yellow' },
-  { title: 'Cosy season', frame: 7, paper: '#d9cdf2', sticker: 'star-pink' },
-  { title: 'Be merry', frame: 9, paper: '#fbe28a', sticker: 'flower-green' },
-  { title: 'Love, me', frame: 2, paper: '#bfe3d3', sticker: 'star-pink' },
-  { title: 'Almost there', frame: 3, paper: '#bcd6f2', sticker: 'star-yellow' },
-  { title: 'Merry Christmas', frame: 8, paper: '#f6c9d6', sticker: 'star-yellow' },
+  { title: 'Ain\'t It Fun (Living in the North Pole)', frame: 1, paper: '#f6c9d6', sticker: 'star-yellow' },
+  { title: 'Still Into Eggnog', frame: 9, paper: '#d9cdf2', sticker: 'flower-green' },
+  { title: 'Hard Times (Gonna Make You Wrap These Gifts)', frame: 2, paper: '#fbe28a', sticker: 'star-pink' },
+  { title: 'Rose-Colored Christmas Lights', frame: 3, paper: '#bfe3d3', sticker: 'star-blue' },
+  { title: 'Deck the Halls With Boughs of Riot!', frame: 5, paper: '#bcd6f2', sticker: 'flower-purple' },
+  { title: 'Fake Happy (Opening Socks From Your Aunt)', frame: 4, paper: '#f3ead8', sticker: 'star-blue' },
+  { title: 'Walking in a Winter Petals for Armor', frame: 6, paper: '#f6c9d6', sticker: 'star-yellow' },
+  { title: 'Paramore Than Just a Holiday Season', frame: 7, paper: '#d9cdf2', sticker: 'star-pink' },
+  { title: 'Oh Come, All Ye Emo Kids', frame: 9, paper: '#fbe28a', sticker: 'flower-green' },
+  { title: 'Simmer Down, Santa', frame: 2, paper: '#bfe3d3', sticker: 'star-pink' },
+  { title: 'Silent Night, Riot! Night', frame: 3, paper: '#bcd6f2', sticker: 'star-yellow' },
+  { title: 'Hayley Jolly Christmas (To Everyone Who Survived 2007)', frame: 8, paper: '#f6c9d6', sticker: 'star-yellow' },
 ];
 
 /* ---------- images ---------- */
@@ -302,10 +306,7 @@ function drawInside(g, i, W, H) {
   else {
     o.fillStyle = pale(d.paper, .45); o.fillRect(0, 0, W, H);
     if (img.paper) { o.save(); o.globalCompositeOperation = 'multiply'; o.globalAlpha = .6; cover(o, img.paper, 0, 0, W, H); o.restore(); }
-    o.fillStyle = '#1d1b1b'; o.textAlign = 'center'; o.textBaseline = 'middle';
-    fitText(o, d.title, wh * .14, ww * .8); o.fillText(d.title, wx + ww / 2, wy + wh * .47);
-    o.globalAlpha = .6; o.font = `500 ${Math.round(ww * .045)}px Geist, sans-serif`;
-    o.fillText(`DAY ${i + 1}`, wx + ww / 2, wy + wh * .6);
+    headline(o, i, wx, wy, ww, wh);
   }
   o.globalCompositeOperation = 'destination-in';
   if (img['win' + n]) o.drawImage(img['win' + n], 0, 0, W, H);
@@ -314,6 +315,29 @@ function drawInside(g, i, W, H) {
   const st = img[s.sticker];
   if (st) { const sz = Math.min(W, H) * .2, k = sz / Math.max(st.width, st.height);
     g.save(); g.translate(wx + ww * .9, wy + wh * .92); g.rotate(.25); g.drawImage(st, -st.width * k / 2, -st.height * k / 2, st.width * k, st.height * k); g.restore(); }
+}
+// the placeholder headline: song pun in Ms.Williams, the (bracketed) part smaller in Geist, then the day
+function headline(o, i, wx, wy, ww, wh) {
+  const m = DAYS[i].title.match(/^(.*?)\s*\((.*)\)\s*$/), main = m ? m[1] : DAYS[i].title, sub = m ? m[2] : '';
+  const mw = ww * .78, subW = ww * .66;
+  let size = wh * .15, lines;
+  for (;;) {
+    o.font = `${size}px "Ms.Williams Shadow"`; lines = wrap(main, mw, t => o.measureText(t).width);
+    const widest = Math.max(...lines.map(l => o.measureText(l).width));
+    if ((lines.length * size * 1.05 <= wh * .46 && widest <= mw) || size < 10) break;
+    size *= .93;
+  }
+  const ss = Math.max(9, Math.min(ww * .052, size * .42)), sfont = `500 ${ss}px Geist, sans-serif`;
+  o.font = sfont; const subLines = sub ? wrap(sub.toUpperCase(), subW, t => o.measureText(t).width) : [];
+  const ds = Math.max(8, ww * .04), gap = size * .35;
+  const mainH = lines.length * size * 1.05, subH = subLines.length * ss * 1.35, total = mainH + (sub ? gap + subH : 0) + gap + ds;
+  let y = wy + wh * .5 - total / 2;
+  o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillStyle = '#1d1b1b';
+  o.font = `${size}px "Ms.Williams Shadow"`;
+  lines.forEach((l, k) => o.fillText(l, wx + ww / 2, y + size * 1.05 * (k + .5)));
+  y += mainH;
+  if (sub) { y += gap; o.globalAlpha = .75; o.font = sfont; subLines.forEach((l, k) => o.fillText(l, wx + ww / 2, y + ss * 1.35 * (k + .5))); y += subH; }
+  y += gap; o.globalAlpha = .5; o.font = `500 ${ds}px Geist, sans-serif`; o.fillText(`DAY ${i + 1}`, wx + ww / 2, y + ds / 2); o.globalAlpha = 1;
 }
 function wrap(text, maxW, measure) {
   const lines = [];
