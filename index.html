@@ -69,6 +69,9 @@ header p { margin: 0; max-width: 430px; }
 .book { position: relative; width: var(--pw); height: var(--ph); perspective: calc(var(--pw) * 3.2);
   transform: translateX(calc(var(--p, 0) * var(--pw) / 2)); transition: transform .7s cubic-bezier(.3, .7, .3, 1); }
 .book .inside { position: absolute; inset: 0; width: 100%; height: 100%; filter: var(--lift); }
+.book .inside.movable { cursor: move; touch-action: none; }
+.zoom { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.zoom input { width: min(220px, 50vw); accent-color: var(--ink); }
 .cover { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transform: rotateY(calc(var(--ang, 0) * -1deg));
   transition: transform .7s cubic-bezier(.3, .7, .3, 1); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .book.dragging, .book.dragging .cover { transition: none; }
@@ -169,6 +172,11 @@ footer { text-align: center; }
       <input class="vh" id="photo" type="file" accept="image/*">
       <button class="pill" type="button" id="noPhoto" hidden>Use Hayley’s design</button>
     </div>
+    <div id="photoTools" hidden>
+      <p class="fine">Drag your photo to move it. Pinch, scroll or use the slider to zoom.</p>
+      <div class="zoom"><label class="small" for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
+        <button class="pill" type="button" id="resetPhoto">Reset</button></div>
+    </div>
     <span class="small lbl">Sticker</span>
     <div class="row" id="stickers" role="group" aria-label="Sticker"></div>
     <div class="row"><button class="pill big" type="button" id="save">Save card</button></div>
@@ -233,7 +241,7 @@ const notes = recall('hayley12-notes', {});
 const letters = recall('hayley12-fonts', {});
 const lettering = i => letters[i] || 'hayley';
 const mine = {};    // photo + sticker per day, kept while the page is open
-function state(i) { return mine[i] || (mine[i] = { photo: null, sticker: DAYS[i].sticker }); }
+function state(i) { return mine[i] || (mine[i] = { photo: null, zoom: 1, ox: 0, oy: 0, sticker: DAYS[i].sticker }); }
 
 /* ---------- drawing ---------- */
 function cover(g, im, x, y, w, h) {
@@ -296,12 +304,19 @@ function winBox(f, W, H, mirror) {
   if (mirror) [x0, x1] = [1 - x1, 1 - x0];
   return [x0 * W, y0 * H, (x1 - x0) * W, (y1 - y0) * H];
 }
+// the fan's photo: fills the window, then their zoom and position; it can never leave a gap in the window
+function placePhoto(o, s, wx, wy, ww, wh) {
+  const im = s.photo, k = Math.max(ww / im.width, wh / im.height) * s.zoom, w = im.width * k, h = im.height * k;
+  const mx = (w - ww) / 2 / ww, my = (h - wh) / 2 / wh;
+  s.ox = Math.max(-mx, Math.min(mx, s.ox)); s.oy = Math.max(-my, Math.min(my, s.oy));
+  o.drawImage(im, wx + (ww - w) / 2 + s.ox * ww, wy + (wh - h) / 2 + s.oy * wh, w, h);
+}
 // inside right: the day's design (or the fan's photo) in the frame's window, lace on top
 function drawInside(g, i, W, H) {
   const d = DAYS[i], s = state(i), f = FRAMES[d.frame], n = d.frame, [wx, wy, ww, wh] = winBox(f, W, H);
   const off = document.createElement('canvas'); off.width = W; off.height = H;
   const o = off.getContext('2d');
-  if (s.photo) cover(o, s.photo, wx, wy, ww, wh);
+  if (s.photo) placePhoto(o, s, wx, wy, ww, wh);
   else if (d.art && img['art' + i]) cover(o, img['art' + i], wx, wy, ww, wh);
   else {
     o.fillStyle = pale(d.paper, .45); o.fillRect(0, 0, W, H);
@@ -491,7 +506,8 @@ coverEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' 
 function syncTools() {
   const s = state(cur);
   $('stickers').querySelectorAll('.stk').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === s.sticker)));
-  $('noPhoto').hidden = !s.photo;
+  $('noPhoto').hidden = !s.photo; $('photoTools').hidden = !s.photo;
+  $('inside').classList.toggle('movable', !!s.photo); $('zoom').value = s.zoom;
   $('fonts').querySelectorAll('.pill').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === lettering(cur))));
 }
 Object.entries(LETTERING).forEach(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.dataset.k = k; b.textContent = label;
@@ -510,12 +526,44 @@ $('photo').onchange = e => {
   im.onload = () => {
     const k = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas');   // a lighter working copy of big phone photos
     c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    state(cur).photo = c; URL.revokeObjectURL(url); syncTools(); drawStage();
+    Object.assign(state(cur), { photo: c, zoom: 1, ox: 0, oy: 0 }); URL.revokeObjectURL(url); syncTools(); drawStage();
   };
   im.onerror = () => { $('status').textContent = 'Couldn’t open that photo. Try a JPG or PNG.'; URL.revokeObjectURL(url); };
   im.src = url;
 };
 $('noPhoto').onclick = () => { state(cur).photo = null; syncTools(); drawStage(); };
+
+/* ---------- moving and zooming the photo inside the window ---------- */
+let pending = false;
+function redrawInside() {        // at most once a frame while dragging
+  if (pending) return; pending = true;
+  requestAnimationFrame(() => { pending = false; const f = FRAMES[DAYS[cur].frame]; drawInside($('inside').getContext('2d'), cur, f.w, f.h); });
+}
+function setZoom(z) { const s = state(cur); s.zoom = Math.max(1, Math.min(4, z)); $('zoom').value = s.zoom; redrawInside(); }
+$('zoom').addEventListener('input', e => setZoom(+e.target.value));
+$('resetPhoto').onclick = () => { Object.assign(state(cur), { zoom: 1, ox: 0, oy: 0 }); $('zoom').value = 1; redrawInside(); };
+const touches = new Map(); let pinch = null;
+const insideEl = $('inside');
+insideEl.addEventListener('pointerdown', e => {
+  if (cur < 0 || !state(cur).photo || ang < 100) return;
+  try { insideEl.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: state(cur).zoom }; }
+});
+insideEl.addEventListener('pointermove', e => {
+  const t = touches.get(e.pointerId); if (!t) return;
+  const s = state(cur), f = FRAMES[DAYS[cur].frame], [x0, y0, x1, y1] = f.win;
+  if (touches.size === 1) {      // one finger or the mouse: move the photo
+    s.ox += (e.clientX - t.x) / (insideEl.clientWidth * (x1 - x0));
+    s.oy += (e.clientY - t.y) / (insideEl.clientHeight * (y1 - y0));
+    redrawInside();
+  }
+  t.x = e.clientX; t.y = e.clientY;
+  if (touches.size === 2 && pinch) { const [a, b] = [...touches.values()]; setZoom(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d); }
+});
+function lift(e) { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; }
+insideEl.addEventListener('pointerup', lift); insideEl.addEventListener('pointercancel', lift);
+insideEl.addEventListener('wheel', e => { if (cur < 0 || !state(cur).photo || ang < 100) return; e.preventDefault(); setZoom(state(cur).zoom * Math.exp(-e.deltaY * .0015)); }, { passive: false });
 
 /* ---------- saving: the open card, note on the left, design on the right ---------- */
 $('save').onclick = async () => {
