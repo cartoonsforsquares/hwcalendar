@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efe7dc">
+<title>12 Days of Hayley</title>
+<meta name="description" content="A fan-made Hayley Williams advent calendar: open a lace card each day, write a note inside and make it yours.">
+<style>
+/* v2: each day is a lace card. The Fill is the cover, hinged on its left edge; drag it open
+   to find the day's design in the Outline frame, and a note written on the inside of the cover. */
+:root {
+  color-scheme: light;
+  --paper: #efe7dc;
+  --ink: #1d1b1b;
+  --ink-soft: #6a6260;
+  --line: rgba(29, 27, 27, .14);
+  --display: 'Ms.Williams Shadow', sans-serif;
+  --body: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --lift: drop-shadow(0 1px 1px rgba(40, 30, 20, .18)) drop-shadow(0 8px 12px rgba(40, 30, 20, .22));
+}
+@font-face { font-family: 'Ms.Williams Shadow'; src: url(fonts/MsWilliamsShadow-Regular.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: 'Geist'; src: url(fonts/Geist-Medium.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; overflow-x: clip; }
+body { background: var(--paper) url(kit/paper.webp) center top / 1800px auto repeat; color: var(--ink); font: 500 14px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+body.lock { overflow: hidden; }
+button { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, label:focus-within, [tabindex]:focus-visible { outline: 2px dashed var(--ink); outline-offset: 4px; }
+.page { max-width: 760px; margin: 0 auto; padding: max(40px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 72px max(18px, env(safe-area-inset-left)); display: grid; gap: 40px; }
+.small { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+
+/* header */
+header { position: relative; text-align: center; display: grid; gap: 10px; justify-items: center; }
+h1 { margin: 0; font: 400 clamp(44px, 12vw, 84px)/1 var(--display); transform: rotate(-3deg); }
+header p { margin: 0; max-width: 430px; }
+header .st { position: absolute; width: clamp(44px, 10vw, 70px); pointer-events: none; }
+header .st.a { left: 2%; top: -8px; transform: rotate(-14deg); }
+header .st.b { right: 3%; top: 30px; transform: rotate(12deg); }
+
+/* the calendar: 12 closed lace cards */
+.doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 4vw, 34px) clamp(12px, 3vw, 26px); }
+.door { border: 0; padding: 0; background: none; cursor: pointer; display: grid; gap: 6px; justify-items: center; }
+.slot { width: 100%; aspect-ratio: 3 / 4; display: grid; place-items: center; }
+.mini { position: relative; perspective: 700px; transform: rotate(var(--r)); transition: transform .25s; }
+.door:hover .mini { transform: rotate(var(--r)) translateY(-3px); }
+.mini canvas { position: absolute; inset: 0; width: 100%; height: 100%; filter: var(--lift); }
+.mini .cv { position: absolute; inset: 0; transform-origin: left center; transform: rotateY(calc(var(--a, 0) * -1deg)); transition: transform .7s cubic-bezier(.3, .7, .3, 1); }
+.mini .cv img { width: 100%; height: 100%; display: block; filter: var(--lift); }
+.mini .num { position: absolute; inset: 0; display: grid; place-items: center; font: 400 clamp(28px, 8vw, 54px)/1 var(--display); }
+.door .tag { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+.door.locked { cursor: not-allowed; }
+.door.locked .cv { opacity: .6; }
+.door.locked .num { opacity: .4; }
+.door.today .cv { animation: peek 2.4s ease-in-out infinite; }
+.door.today .tag { background: var(--ink); color: #fff; padding: 2px 8px; border-radius: 99px; }
+@keyframes peek { 0%, 100% { transform: rotateY(-8deg); } 50% { transform: rotateY(-26deg); } }
+.door.opened .cv { --a: 62; }
+.door.shake .mini { animation: shake .4s; }
+@keyframes shake { 25% { transform: rotate(calc(var(--r) - 3deg)); } 75% { transform: rotate(calc(var(--r) + 3deg)); } }
+#toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; z-index: 30; }
+
+/* an opened day: the card fills the screen and opens like a greeting card */
+.sheet { position: fixed; inset: 0; z-index: 20; background: var(--paper) url(kit/paper.webp) center top / 1800px auto repeat; overflow: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+.bar { width: 100%; max-width: 980px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.back { border: 0; background: none; cursor: pointer; padding: 8px 4px; font-size: 13px; }
+.bar h2 { margin: 0; padding: 6px 10px 4px 0; font: 400 clamp(22px, 5vw, 34px)/1 var(--display); text-align: right; }
+.stage { width: 100%; display: grid; place-items: center; padding: 8px 0 0; }
+.book { position: relative; width: var(--pw); height: var(--ph); perspective: calc(var(--pw) * 3.2);
+  transform: translateX(calc(var(--p, 0) * var(--pw) / 2)); transition: transform .7s cubic-bezier(.3, .7, .3, 1); }
+.book .inside { position: absolute; inset: 0; width: 100%; height: 100%; filter: var(--lift); }
+.cover { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transform: rotateY(calc(var(--ang, 0) * -1deg));
+  transition: transform .7s cubic-bezier(.3, .7, .3, 1); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.book.dragging, .book.dragging .cover { transition: none; }
+.book.dragging .cover { cursor: grabbing; }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face img, .face canvas { width: 100%; height: 100%; display: block; filter: var(--lift); pointer-events: none; -webkit-user-drag: none; }
+.face.back { transform: rotateY(180deg); }
+.front .num { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--ph) * .17)/1 var(--display); pointer-events: none; }
+.hint { min-height: 1.6em; text-align: center; }
+.tools { width: 100%; max-width: 520px; display: grid; gap: 12px; transition: opacity .4s; }
+.tools.dim { opacity: .35; pointer-events: none; }
+.tools p { margin: 0; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; }
+.pill { position: relative; font: 500 10.5px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: #fff; border: 1px solid var(--ink);
+  border-radius: 999px; padding: 10px 14px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); display: inline-flex; align-items: center; }
+.pill:hover { background: #fde3ee; }
+.pill:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+.pill.big { font-size: 12px; padding: 12px 18px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+textarea { width: 100%; font: 500 16px/1.45 var(--body); padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; resize: none; }
+.stk { width: 46px; height: 46px; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.stk img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.stk[aria-pressed=true] { border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.fine { font-size: 12.5px; color: var(--ink-soft); text-align: center; }
+.fine:empty { display: none; }
+.lbl { text-align: center; }
+footer { text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .mini, .mini .cv, .book, .cover { transition: none; }
+  .door.today .cv { animation: none; transform: rotateY(-18deg); }
+  .door.shake .mini { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <img class="st a" src="kit/star-pink.webp" alt="">
+    <img class="st b" src="kit/flower-purple.webp" alt="">
+    <h1>12 Days of Hayley</h1>
+    <p>A new lace card every day. Open today's card, write a note inside, add your own photo and keep it.</p>
+    <span class="small" id="when"></span>
+  </header>
+  <main class="doors" id="doors" aria-label="Advent calendar"></main>
+  <footer class="small">Designed by a fan for other fans</footer>
+</div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+  <div class="bar">
+    <button class="back" type="button" id="close">← back</button>
+    <h2 id="dayTitle"></h2>
+  </div>
+  <div class="stage">
+    <div class="book" id="book">
+      <canvas class="inside" id="inside"></canvas>
+      <div class="cover" id="cover" tabindex="0" role="button" aria-label="Open the card">
+        <div class="face front"><img id="coverImg" alt=""><span class="num" id="coverNum"></span></div>
+        <div class="face back"><canvas id="note"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <span class="small hint" id="hint"></span>
+  <div class="tools dim" id="tools">
+    <label class="small lbl" for="noteText">Your note (it’s written inside the card)</label>
+    <textarea id="noteText" rows="3" maxlength="160" spellcheck="true" placeholder="dear future me…"></textarea>
+    <div class="row">
+      <label class="pill" for="photo">Add your photo</label>
+      <input class="vh" id="photo" type="file" accept="image/*">
+      <button class="pill" type="button" id="noPhoto" hidden>Use Hayley’s design</button>
+    </div>
+    <span class="small lbl">Sticker</span>
+    <div class="row" id="stickers" role="group" aria-label="Sticker"></div>
+    <div class="row"><button class="pill big" type="button" id="save">Save card</button></div>
+    <p class="fine" id="status" role="status"></p>
+  </div>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ---------- the calendar ----------
+   START is day 1; each card opens at midnight on its day, in the visitor's own time zone.
+   Add ?preview to the address to open every card (for testing).
+   When a design is ready, give its day `art: 'designs/day-01.jpg'`; it fills the frame's window. */
+const START = new Date(2026, 11, 14);          // 14 December 2026 -> day 12 is Christmas Day
+const PREVIEW = new URLSearchParams(location.search).has('preview');
+const STICKERS = ['star-pink', 'star-yellow', 'star-blue', 'flower-green', 'flower-purple'];
+// lace frames: size and the window (fractions of the frame) where the design shows through
+const FRAMES = {1:{w:1010,h:1400,win:[.1218,.0836,.8822,.9086]},2:{w:793,h:1400,win:[.1538,.1071,.8474,.9007]},3:{w:967,h:1400,win:[.2203,.1464,.7725,.8586]},
+  4:{w:894,h:1400,win:[.1119,.0907,.8893,.9779]},5:{w:925,h:1400,win:[.1773,.1293,.8097,.8614]},6:{w:975,h:1400,win:[.2051,.1579,.7938,.7364]},
+  7:{w:943,h:1400,win:[.1622,.1193,.8452,.88]},8:{w:1358,h:1400,win:[.2356,.2357,.7666,.7514]},9:{w:1437,h:1400,win:[.2109,.2043,.7891,.7971]}};
+// placeholder designs until the real ones arrive: a title on coloured paper
+const DAYS = [
+  { title: 'Merry & Bright', frame: 1, paper: '#f6c9d6', sticker: 'star-yellow' },
+  { title: 'Greetings', frame: 9, paper: '#d9cdf2', sticker: 'flower-green' },
+  { title: 'Tis the season', frame: 2, paper: '#fbe28a', sticker: 'star-pink' },
+  { title: 'Wish you were here', frame: 3, paper: '#bfe3d3', sticker: 'star-blue' },
+  { title: 'Sugar & spice', frame: 5, paper: '#bcd6f2', sticker: 'flower-purple' },
+  { title: 'Snow day', frame: 4, paper: '#f3ead8', sticker: 'star-blue' },
+  { title: 'Make a wish', frame: 6, paper: '#f6c9d6', sticker: 'star-yellow' },
+  { title: 'Cosy season', frame: 7, paper: '#d9cdf2', sticker: 'star-pink' },
+  { title: 'Be merry', frame: 9, paper: '#fbe28a', sticker: 'flower-green' },
+  { title: 'Love, me', frame: 2, paper: '#bfe3d3', sticker: 'star-pink' },
+  { title: 'Almost there', frame: 3, paper: '#bcd6f2', sticker: 'star-yellow' },
+  { title: 'Merry Christmas', frame: 8, paper: '#f6c9d6', sticker: 'star-yellow' },
+];
+
+/* ---------- images ---------- */
+const img = {};
+let ready = false;
+function load(key, src) { return new Promise(res => { const i = new Image(); i.onload = () => { img[key] = i; res(); }; i.onerror = () => res(); i.src = src; }); }
+
+/* ---------- dates and memory ---------- */
+function dayDate(i) { return new Date(START.getFullYear(), START.getMonth(), START.getDate() + i); }
+function isOpen(i) { return PREVIEW || new Date() >= dayDate(i); }
+const fmt = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+function recall(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+function keep(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: fine */ } }
+const opened = new Set(recall('hayley12-opened', []));
+const notes = recall('hayley12-notes', {});
+const mine = {};    // photo + sticker per day, kept while the page is open
+function state(i) { return mine[i] || (mine[i] = { photo: null, sticker: DAYS[i].sticker }); }
+
+/* ---------- drawing ---------- */
+function cover(g, im, x, y, w, h) {
+  const k = Math.max(w / im.width, h / im.height);
+  g.drawImage(im, x + (w - im.width * k) / 2, y + (h - im.height * k) / 2, im.width * k, im.height * k);
+}
+function fitText(g, text, size, maxW, family = '"Ms.Williams Shadow"') {
+  g.font = `${size}px ${family}`;
+  const w = g.measureText(text).width;
+  if (w > maxW) { size *= maxW / w; g.font = `${size}px ${family}`; }
+  return size;
+}
+function winBox(f, W, H, mirror) {
+  let [x0, y0, x1, y1] = f.win;
+  if (mirror) [x0, x1] = [1 - x1, 1 - x0];
+  return [x0 * W, y0 * H, (x1 - x0) * W, (y1 - y0) * H];
+}
+// inside right: the day's design (or the fan's photo) in the frame's window, lace on top
+function drawInside(g, i, W, H) {
+  const d = DAYS[i], s = state(i), f = FRAMES[d.frame], n = d.frame, [wx, wy, ww, wh] = winBox(f, W, H);
+  const off = document.createElement('canvas'); off.width = W; off.height = H;
+  const o = off.getContext('2d');
+  if (s.photo) cover(o, s.photo, wx, wy, ww, wh);
+  else if (d.art && img['art' + i]) cover(o, img['art' + i], wx, wy, ww, wh);
+  else {
+    o.fillStyle = d.paper; o.fillRect(0, 0, W, H);
+    if (img.paper) { o.save(); o.globalCompositeOperation = 'multiply'; o.globalAlpha = .6; cover(o, img.paper, 0, 0, W, H); o.restore(); }
+    o.fillStyle = '#1d1b1b'; o.textAlign = 'center'; o.textBaseline = 'middle';
+    fitText(o, d.title, wh * .14, ww * .8); o.fillText(d.title, wx + ww / 2, wy + wh * .47);
+    o.globalAlpha = .6; o.font = `500 ${Math.round(ww * .045)}px Geist, sans-serif`;
+    o.fillText(`DAY ${i + 1}`, wx + ww / 2, wy + wh * .6);
+  }
+  o.globalCompositeOperation = 'destination-in';
+  if (img['win' + n]) o.drawImage(img['win' + n], 0, 0, W, H);
+  g.drawImage(off, 0, 0);
+  if (img['outline' + n]) g.drawImage(img['outline' + n], 0, 0, W, H);
+  const st = img[s.sticker];
+  if (st) { const sz = Math.min(W, H) * .2, k = sz / Math.max(st.width, st.height);
+    g.save(); g.translate(wx + ww * .9, wy + wh * .92); g.rotate(.25); g.drawImage(st, -st.width * k / 2, -st.height * k / 2, st.width * k, st.height * k); g.restore(); }
+}
+function wrap(g, text, maxW) {
+  const lines = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const t = line ? line + ' ' + word : word;
+      if (line && g.measureText(t).width > maxW) { lines.push(line); line = word; } else line = t;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+// inside left: the back of the cover (the Fill, mirrored) with the fan's note on it
+function drawNote(g, i, W, H, draft) {
+  const d = DAYS[i], f = FRAMES[d.frame], n = d.frame;
+  g.clearRect(0, 0, W, H);
+  if (img['fill' + n]) { g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(img['fill' + n], 0, 0, W, H); g.restore(); }
+  if (img.paper) { g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .3; cover(g, img.paper, 0, 0, W, H); g.restore(); }
+  let [bx, by, bw, bh] = winBox(f, W, H, true);
+  bx += bw * .08; bw *= .84; by += bh * .1; bh *= .74;
+  const text = (notes[i] || '').trim(), show = text || (draft ? 'write your note below' : '');
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1d1b1b'; g.globalAlpha = text ? 1 : .3;   // the font has its own colours, so fade the hint
+  if (show) {
+    let size = Math.min(bh * .2, bw * .2), lines;
+    for (;;) {
+      g.font = `${size}px "Ms.Williams Shadow"`; lines = wrap(g, show, bw);
+      const widest = Math.max(...lines.map(l => g.measureText(l).width));
+      if ((lines.length * size * 1.2 <= bh && widest <= bw) || size < 14) break;
+      size *= .92;
+    }
+    const top = by + bh / 2 - (lines.length - 1) * size * 1.2 / 2;
+    lines.forEach((l, k) => g.fillText(l, bx + bw / 2, top + k * size * 1.2));
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = '#1d1b1b'; g.globalAlpha = .55; g.font = `500 ${Math.round(W * .028)}px Geist, sans-serif`;
+  g.fillText(`DAY ${i + 1} · 12 DAYS OF HAYLEY`, bx + bw / 2, by + bh + bh * .12); g.globalAlpha = 1;
+}
+
+/* ---------- the calendar grid ---------- */
+const doors = [];
+function buildDoors() {
+  const today = new Date();
+  DAYS.forEach((d, i) => {
+    const f = FRAMES[d.frame], ar = f.w / f.h;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'door';
+    b.innerHTML = `<span class="slot"><span class="mini" style="width:${Math.min(100, 133.3 * ar).toFixed(1)}%;aspect-ratio:${f.w}/${f.h};--r:${[-2, 1.5, -1, 2, -1.5, 1, 1.8, -2.2, .8, -1.2, 2.4, -.6][i]}deg">
+      <canvas></canvas><span class="cv"><img src="kit/frame-${d.frame}-fill.webp" alt=""><span class="num">${i + 1}</span></span></span></span><span class="tag"></span>`;
+    b.onclick = () => tryOpen(i);
+    $('doors').appendChild(b); doors.push(b);
+    if (dayDate(i).toDateString() === today.toDateString()) b.classList.add('today');
+  });
+  refreshDoors();
+}
+function thumb(i) {
+  const f = FRAMES[DAYS[i].frame], c = doors[i].querySelector('canvas'), k = 360 / f.h;
+  c.width = Math.round(f.w * k); c.height = 360;
+  const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); drawInside(g, i, c.width, c.height);
+}
+function refreshDoors() {
+  DAYS.forEach((d, i) => {
+    const b = doors[i], open = isOpen(i), seen = opened.has(i);
+    b.classList.toggle('locked', !open); b.classList.toggle('opened', open && seen);
+    b.querySelector('.tag').textContent = !open ? fmt(dayDate(i)) : seen ? 'opened' : 'open me';
+    b.setAttribute('aria-label', `Day ${i + 1}, ${fmt(dayDate(i))}: ${!open ? 'locked' : seen ? d.title : 'ready to open'}`);
+    if (ready && open) thumb(i);
+  });
+  $('when').textContent = `${fmt(START)} – ${fmt(dayDate(11))}${PREVIEW ? ' · preview: every card is open' : ''}`;
+}
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; }, 2200); }
+function tryOpen(i) {
+  if (!isOpen(i)) {
+    const b = doors[i]; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    const ms = dayDate(i) - new Date(), days = Math.ceil(ms / 864e5);
+    toast(days > 1 ? `Day ${i + 1} opens in ${days} days` : `Day ${i + 1} opens in ${Math.ceil(ms / 36e5)}h`);
+    return;
+  }
+  openDay(i);
+}
+
+/* ---------- an opened day: drag the cover open ---------- */
+let cur = -1, ang = 0, pw = 0;
+const book = $('book'), coverEl = $('cover');
+function layout() {
+  if (cur < 0) return;
+  const f = FRAMES[DAYS[cur].frame], ar = f.w / f.h;
+  let ph = Math.min(innerHeight * .56, 620), w = ph * ar;
+  const maxW = (Math.min(innerWidth, 1000) - 40) / 2;
+  if (w > maxW) { w = maxW; ph = w / ar; }
+  pw = w; book.style.setProperty('--pw', w + 'px'); book.style.setProperty('--ph', ph + 'px');
+}
+function setAng(a) {
+  ang = a; book.style.setProperty('--ang', a); book.style.setProperty('--p', Math.min(1, a / 178));
+  const isOpenNow = a > 100;
+  coverEl.setAttribute('aria-label', isOpenNow ? 'Close the card' : 'Open the card');
+  $('hint').textContent = isOpenNow ? '' : 'drag to open';
+  if (isOpenNow) { $('tools').classList.remove('dim'); if (!opened.has(cur)) { opened.add(cur); keep('hayley12-opened', [...opened]); } }
+}
+function drawStage() {
+  const f = FRAMES[DAYS[cur].frame];
+  for (const c of [$('inside'), $('note')]) { c.width = f.w; c.height = f.h; }
+  drawInside($('inside').getContext('2d'), cur, f.w, f.h);
+  drawNote($('note').getContext('2d'), cur, f.w, f.h, true);
+}
+function openDay(i) {
+  cur = i; const d = DAYS[i];
+  $('dayTitle').textContent = `Day ${i + 1}`;
+  $('coverImg').src = `kit/frame-${d.frame}-fill.webp`; $('coverNum').textContent = i + 1;
+  $('noteText').value = notes[i] || ''; $('status').textContent = '';
+  $('tools').classList.toggle('dim', !opened.has(i));
+  syncTools(); layout(); drawStage();
+  book.classList.add('dragging'); setAng(opened.has(i) ? 0 : 10); void book.offsetWidth; book.classList.remove('dragging');
+  $('sheet').hidden = false; document.body.classList.add('lock'); coverEl.focus({ preventScroll: true });
+  if (opened.has(i)) setTimeout(() => setAng(178), 250);     // seen before: it opens by itself
+}
+function closeDay() { $('sheet').hidden = true; document.body.classList.remove('lock'); refreshDoors(); if (cur >= 0) doors[cur].focus(); cur = -1; }
+$('close').onclick = closeDay;
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeDay(); });
+addEventListener('resize', layout);
+
+let drag = null;
+coverEl.addEventListener('pointerdown', e => {
+  drag = { x: e.clientX, a: ang, moved: false }; coverEl.setPointerCapture(e.pointerId); book.classList.add('dragging');
+});
+coverEl.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  if (Math.abs(dx) > 5) drag.moved = true;
+  if (drag.moved) setAng(Math.max(0, Math.min(178, drag.a - dx / (pw * 1.5) * 180)));
+});
+function endDrag() {
+  if (!drag) return;
+  book.classList.remove('dragging');
+  if (!drag.moved) { if (drag.a > 90) $('noteText').focus(); else setAng(178); }      // a tap opens; tapping the note goes to the note box
+  else setAng(drag.a > 90 ? (ang < 130 ? 0 : 178) : (ang > 50 ? 178 : 0));
+  drag = null;
+}
+coverEl.addEventListener('pointerup', endDrag);
+coverEl.addEventListener('pointercancel', endDrag);
+coverEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAng(ang > 90 ? 0 : 178); } });
+
+/* ---------- make it yours ---------- */
+function syncTools() {
+  const s = state(cur);
+  $('stickers').querySelectorAll('.stk').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === s.sticker)));
+  $('noPhoto').hidden = !s.photo;
+}
+['none', ...STICKERS].forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'stk'; b.dataset.k = k; b.setAttribute('aria-label', k === 'none' ? 'No sticker' : k.replace('-', ' '));
+  b.innerHTML = k === 'none' ? '<span aria-hidden="true">–</span>' : `<img src="kit/${k}.webp" alt="">`;
+  b.onclick = () => { state(cur).sticker = k; syncTools(); drawStage(); }; $('stickers').appendChild(b); });
+$('noteText').addEventListener('input', () => {
+  notes[cur] = $('noteText').value; keep('hayley12-notes', notes);
+  const f = FRAMES[DAYS[cur].frame]; drawNote($('note').getContext('2d'), cur, f.w, f.h, true);
+});
+$('photo').onchange = e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas');   // a lighter working copy of big phone photos
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    state(cur).photo = c; URL.revokeObjectURL(url); syncTools(); drawStage();
+  };
+  im.onerror = () => { $('status').textContent = 'Couldn’t open that photo. Try a JPG or PNG.'; URL.revokeObjectURL(url); };
+  im.src = url;
+};
+$('noPhoto').onclick = () => { state(cur).photo = null; syncTools(); drawStage(); };
+
+/* ---------- saving: the open card, note on the left, design on the right ---------- */
+$('save').onclick = async () => {
+  const f = FRAMES[DAYS[cur].frame], W = f.w, H = f.h, m = Math.round(H * .08);
+  const c = document.createElement('canvas'); c.width = W * 2 + m * 2; c.height = H + m * 2;
+  const g = c.getContext('2d');
+  g.fillStyle = '#efe7dc'; g.fillRect(0, 0, c.width, c.height);
+  if (img.paper) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .7; cover(g, img.paper, 0, 0, c.width, c.height); g.restore(); }
+  const note = document.createElement('canvas'); note.width = W; note.height = H; drawNote(note.getContext('2d'), cur, W, H, false);
+  g.save(); g.shadowColor = 'rgba(40, 30, 20, .28)'; g.shadowBlur = 24; g.shadowOffsetY = 8;
+  g.drawImage(note, m, m); g.drawImage($('inside'), m + W, m); g.restore();
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const name = `hayley-day-${String(cur + 1).padStart(2, '0')}-card.png`, file = new File([blob], name, { type: 'image/png' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {   // phones: share sheet -> Save Image
+    try { await navigator.share({ files: [file] }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  $('status').textContent = 'Downloading ' + name + '…';
+};
+
+/* ---------- start ---------- */
+buildDoors();
+const used = [...new Set(DAYS.map(d => d.frame))];
+Promise.all([
+  load('paper', 'kit/paper.webp'),
+  ...used.flatMap(n => [load('outline' + n, `kit/frame-${n}-outline.webp`), load('fill' + n, `kit/frame-${n}-fill.webp`), load('win' + n, `kit/frame-${n}-win.webp`)]),
+  ...STICKERS.map(k => load(k, `kit/${k}.webp`)),
+  ...DAYS.map((d, i) => d.art ? load('art' + i, d.art) : null),
+  document.fonts.load('80px "Ms.Williams Shadow"', 'A'), document.fonts.load('500 20px Geist', 'A'),
+]).then(() => { ready = true; refreshDoors(); if (cur >= 0) drawStage(); });
+})();
+</script>
+</body>
+</html>
