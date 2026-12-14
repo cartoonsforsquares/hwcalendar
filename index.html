@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#efe7dc">
-<title>12 Days of Hayley</title>
+<title>A Hayley Jolly Orange Christmas</title>
 <meta name="description" content="A fan-made Hayley Williams advent calendar: open a lace card each day, write a note inside and make it yours.">
 <style>
 /* v2: each day is a lace card. The Fill is the cover, hinged on its left edge; drag it open
@@ -20,6 +20,8 @@
   --lift: drop-shadow(0 1px 1px rgba(40, 30, 20, .18)) drop-shadow(0 8px 12px rgba(40, 30, 20, .22));
 }
 @font-face { font-family: 'Ms.Williams Shadow'; src: url(fonts/MsWilliamsShadow-Regular.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: 'Hamlet'; src: url(fonts/Hamlet-Tertia18.woff2) format('woff2'); font-display: swap; }   /* Hamlet Tertia 18 by ANRT, SIL Open Font License (fonts/Hamlet-OFL.txt) */
+@font-face { font-family: 'Hamlet Cicero'; src: url(fonts/Hamlet-Cicero12.woff2) format('woff2'); font-display: block; }
 @font-face { font-family: 'Geist'; src: url(fonts/Geist-Medium.woff2) format('woff2'); font-weight: 500; font-display: swap; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -33,11 +35,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, label:focus-w
 
 /* header */
 header { position: relative; text-align: center; display: grid; gap: 10px; justify-items: center; }
-h1 { margin: 0; font: 400 clamp(44px, 12vw, 84px)/1 var(--display); transform: rotate(-3deg); }
+html { scroll-behavior: smooth; }
 header p { margin: 0; max-width: 430px; }
-header .st { position: absolute; width: clamp(44px, 10vw, 70px); pointer-events: none; }
-header .st.a { left: 2%; top: -8px; transform: rotate(-14deg); }
-header .st.b { right: 3%; top: 30px; transform: rotate(12deg); }
 
 /* the calendar: 12 closed lace cards */
 .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 4vw, 34px) clamp(12px, 3vw, 26px); }
@@ -47,12 +46,10 @@ header .st.b { right: 3%; top: 30px; transform: rotate(12deg); }
 .door:hover .mini { transform: rotate(var(--r)) translateY(-3px); }
 .mini canvas { position: absolute; inset: 0; width: 100%; height: 100%; filter: var(--lift); }
 .mini .cv { position: absolute; inset: 0; transform-origin: left center; transform: rotateY(calc(var(--a, 0) * -1deg)); transition: transform .7s cubic-bezier(.3, .7, .3, 1); }
-.mini .cv img { width: 100%; height: 100%; display: block; filter: var(--lift); }
-.mini .num { position: absolute; inset: 0; display: grid; place-items: center; font: 400 clamp(28px, 8vw, 54px)/1 var(--display); }
+.mini .cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: var(--lift); }
 .door .tag { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
 .door.locked { cursor: not-allowed; }
-.door.locked .cv { opacity: .6; }
-.door.locked .num { opacity: .4; }
+.door.locked .cv { opacity: .55; filter: saturate(.5); }
 .door.today .cv { animation: peek 2.4s ease-in-out infinite; }
 .door.today .tag { background: var(--ink); color: #fff; padding: 2px 8px; border-radius: 99px; }
 @keyframes peek { 0%, 100% { transform: rotateY(-8deg); } 50% { transform: rotateY(-26deg); } }
@@ -79,7 +76,7 @@ header .st.b { right: 3%; top: 30px; transform: rotate(12deg); }
 .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .face img, .face canvas { width: 100%; height: 100%; display: block; filter: var(--lift); pointer-events: none; -webkit-user-drag: none; }
 .face.back { transform: rotateY(180deg); }
-.front .num { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--ph) * .17)/1 var(--display); pointer-events: none; }
+.fonts .pill[aria-pressed=true] { background: var(--ink); color: #fff; }
 .hint { min-height: 1.6em; text-align: center; }
 .tools { width: 100%; max-width: 520px; display: grid; gap: 12px; transition: opacity .4s; }
 .tools.dim { opacity: .35; pointer-events: none; }
@@ -104,19 +101,47 @@ footer { text-align: center; }
   .door.today .cv { animation: none; transform: rotateY(-18deg); }
   .door.shake .mini { animation: none; }
 }
+/* opening frame: Hayley in her Santa hat, then scroll down to the calendar */
+.hero { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: clamp(10px, 3vh, 28px); text-align: center;
+  padding: max(24px, env(safe-area-inset-top)) 18px 72px; position: relative; }
+/* the lace oval (frame 2), with Hayley laid over it the way the mock places her */
+.portrait { position: relative; width: clamp(170px, 36vh, 330px); aspect-ratio: 793 / 1400; margin-right: 4%; }
+.portrait img { position: absolute; display: block; }
+.portrait .card, .portrait .lace { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* pink card cut to the lace shape, with the paper grain showing through, like the calendar cards */
+.portrait .card { background: #f8bfdf url(kit/paper.webp) center / 300% auto; background-blend-mode: multiply;
+  -webkit-mask: url(kit/frame-2-fill.webp) center / 100% 100% no-repeat; mask: url(kit/frame-2-fill.webp) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 10px rgba(80, 40, 50, .2)); }
+.portrait .lace { filter: drop-shadow(0 1px 1.5px rgba(70, 40, 50, .3)); }
+.portrait .hayley { left: .3%; top: 17.3%; width: 112.8%; height: auto; filter: drop-shadow(0 6px 10px rgba(60, 40, 30, .18)); animation: bob 5s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes bob { 50% { transform: translateY(-6px) rotate(1deg); } }
+.hero h1 { margin: 0; font: 400 clamp(46px, min(11vw, 12vh), 128px)/.98 'Hamlet Cicero', 'Hamlet', serif; color: #fcb7e5; transform: none;
+  -webkit-text-stroke: .04em #000; paint-order: stroke fill;
+  text-shadow: -.01em .01em 0 #000, -.02em .02em 0 #000, -.03em .03em 0 #000, -.04em .04em 0 #000, -.05em .05em 0 #000; }
+.hero h1 span { display: block; }
+.scroll { position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); text-decoration: none; color: var(--ink);
+  display: grid; justify-items: center; gap: 4px; }
+.scroll i { font-style: normal; font-size: 18px; animation: nudge 1.8s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) { .portrait .hayley, .scroll i { animation: none; } }
 </style>
 </head>
 <body>
-<div class="page">
+<section class="hero" aria-label="A Hayley Jolly Orange Christmas">
+  <div class="portrait" role="img" aria-label="Hayley in a Santa hat, framed in lace">
+    <span class="card"></span><img class="lace" src="kit/frame-2-outline.webp" alt="">
+    <img class="hayley" src="kit/hero-hayley.webp" alt="" width="1000" height="1065">
+  </div>
+  <h1><span>A Hayley Jolly</span> <span>Orange Christmas</span></h1>
+  <a class="scroll small" href="#calendar">scroll to your calendar <i aria-hidden="true">↓</i></a>
+</section>
+<div class="page" id="calendar">
   <header>
-    <img class="st a" src="kit/star-pink.webp" alt="">
-    <img class="st b" src="kit/flower-purple.webp" alt="">
-    <h1>12 Days of Hayley</h1>
     <p>A new lace card every day. Open today's card, write a note inside, add your own photo and keep it.</p>
     <span class="small" id="when"></span>
   </header>
   <main class="doors" id="doors" aria-label="Advent calendar"></main>
-  <footer class="small">Designed by a fan for other fans</footer>
+  <footer class="small">Designed by a fan for other fans · Hamlet typeface by ANRT, <a href="fonts/Hamlet-OFL.txt">OFL</a></footer>
 </div>
 
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="dayTitle">
@@ -128,7 +153,7 @@ footer { text-align: center; }
     <div class="book" id="book">
       <canvas class="inside" id="inside"></canvas>
       <div class="cover" id="cover" tabindex="0" role="button" aria-label="Open the card">
-        <div class="face front"><img id="coverImg" alt=""><span class="num" id="coverNum"></span></div>
+        <div class="face front"><canvas id="front"></canvas></div>
         <div class="face back"><canvas id="note"></canvas></div>
       </div>
     </div>
@@ -137,6 +162,8 @@ footer { text-align: center; }
   <div class="tools dim" id="tools">
     <label class="small lbl" for="noteText">Your note (it’s written inside the card)</label>
     <textarea id="noteText" rows="3" maxlength="160" spellcheck="true" placeholder="dear future me…"></textarea>
+    <span class="small lbl">Write it in</span>
+    <div class="row fonts" id="fonts" role="group" aria-label="Lettering"></div>
     <div class="row">
       <label class="pill" for="photo">Add your photo</label>
       <input class="vh" id="photo" type="file" accept="image/*">
@@ -162,11 +189,15 @@ const $ = id => document.getElementById(id);
 const START = new Date(2026, 11, 14);          // 14 December 2026 -> day 12 is Christmas Day
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 const STICKERS = ['star-pink', 'star-yellow', 'star-blue', 'flower-green', 'flower-purple'];
+// lettering for the note: Ms.Williams, Hamlet, or one of the two bead alphabets
+const LETTERING = { hayley: 'Ms.Williams', hamlet: 'Hamlet', candy: 'Candy beads', pearl: 'Pearl beads' };
+const FAMILY = { hayley: '"Ms.Williams Shadow"', hamlet: 'Hamlet, Geist, serif' };
+const BEAD_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', CELL = 160;   // kit/beads-*.webp: 6 x 6 sheet of 160px beads
 // lace frames: size and the window (fractions of the frame) where the design shows through
 const FRAMES = {1:{w:1010,h:1400,win:[.1218,.0836,.8822,.9086]},2:{w:793,h:1400,win:[.1538,.1071,.8474,.9007]},3:{w:967,h:1400,win:[.2203,.1464,.7725,.8586]},
   4:{w:894,h:1400,win:[.1119,.0907,.8893,.9779]},5:{w:925,h:1400,win:[.1773,.1293,.8097,.8614]},6:{w:975,h:1400,win:[.2051,.1579,.7938,.7364]},
   7:{w:943,h:1400,win:[.1622,.1193,.8452,.88]},8:{w:1358,h:1400,win:[.2356,.2357,.7666,.7514]},9:{w:1437,h:1400,win:[.2109,.2043,.7891,.7971]}};
-// placeholder designs until the real ones arrive: a title on coloured paper
+// paper: the card colour under the lace (the design placeholder uses a paler version of it)
 const DAYS = [
   { title: 'Merry & Bright', frame: 1, paper: '#f6c9d6', sticker: 'star-yellow' },
   { title: 'Greetings', frame: 9, paper: '#d9cdf2', sticker: 'flower-green' },
@@ -195,6 +226,8 @@ function recall(key, fallback) { try { return JSON.parse(localStorage.getItem(ke
 function keep(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: fine */ } }
 const opened = new Set(recall('hayley12-opened', []));
 const notes = recall('hayley12-notes', {});
+const letters = recall('hayley12-fonts', {});
+const lettering = i => letters[i] || 'hayley';
 const mine = {};    // photo + sticker per day, kept while the page is open
 function state(i) { return mine[i] || (mine[i] = { photo: null, sticker: DAYS[i].sticker }); }
 
@@ -209,6 +242,51 @@ function fitText(g, text, size, maxW, family = '"Ms.Williams Shadow"') {
   if (w > maxW) { size *= maxW / w; g.font = `${size}px ${family}`; }
   return size;
 }
+// a card colour mixed toward cream (k = 0 keeps it, 1 is cream)
+function pale(hex, k) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255], w = [251, 246, 238];
+  return `rgb(${c.map((v, j) => Math.round(v + (w[j] - v) * k)).join()})`;
+}
+// the card itself: the Fill shape in a colour with paper grain, and the lace Outline laid over it
+function drawCard(g, n, W, H, tint, mirror) {
+  const off = document.createElement('canvas'); off.width = W; off.height = H;
+  const o = off.getContext('2d');
+  if (img['fill' + n]) o.drawImage(img['fill' + n], 0, 0, W, H);
+  o.globalCompositeOperation = 'source-in'; o.fillStyle = tint; o.fillRect(0, 0, W, H);
+  if (img.paper) { o.globalCompositeOperation = 'multiply'; o.globalAlpha = .45; cover(o, img.paper, 0, 0, W, H); o.globalAlpha = 1; }
+  o.globalCompositeOperation = 'destination-in'; if (img['fill' + n]) o.drawImage(img['fill' + n], 0, 0, W, H);
+  g.save(); if (mirror) { g.translate(W, 0); g.scale(-1, 1); }
+  g.drawImage(off, 0, 0);
+  if (img['outline' + n]) { g.shadowColor = 'rgba(70, 40, 50, .25)'; g.shadowBlur = W * .006; g.shadowOffsetY = W * .003; g.drawImage(img['outline' + n], 0, 0, W, H); }
+  g.restore();
+}
+// typed lettering uses the font; bead lettering draws each letter as a bead from the sprite sheet, with a tiny hand-strung wobble
+const BEAD_ADV = .9, SPACE = .5;
+function measureRun(g, text, size, style) {
+  if (FAMILY[style]) { g.font = `${size}px ${FAMILY[style]}`; return g.measureText(text).width; }
+  g.font = `600 ${Math.round(size * .7)}px Geist, sans-serif`;
+  let w = 0;
+  for (const ch of text.toUpperCase()) w += BEAD_CHARS.includes(ch) ? size * BEAD_ADV : ch === ' ' ? size * SPACE : g.measureText(ch).width + size * .1;
+  return w;
+}
+function drawRun(g, text, cx, cy, size, style, seed = 0) {
+  if (FAMILY[style]) { g.font = `${size}px ${FAMILY[style]}`; g.fillText(text, cx, cy); return; }
+  const sheet = img['beads-' + style];
+  let x = cx - measureRun(g, text, size, style) / 2, k = seed;
+  g.save(); g.textAlign = 'left';
+  if (!g.shadowBlur) { g.shadowColor = 'rgba(60, 30, 40, .28)'; g.shadowBlur = size * .08; g.shadowOffsetY = size * .04; }
+  for (const ch of text.toUpperCase()) {
+    const b = BEAD_CHARS.indexOf(ch);
+    if (b >= 0 && sheet) {
+      const wob = Math.sin(++k * 12.9898) * 43758.5453 % 1;        // the same small tilt every time
+      g.save(); g.translate(x + size * BEAD_ADV / 2, cy + wob * size * .03); g.rotate(wob * .12);
+      g.drawImage(sheet, (b % 6) * CELL, Math.floor(b / 6) * CELL, CELL, CELL, -size / 2, -size / 2, size, size); g.restore();
+      x += size * BEAD_ADV;
+    } else if (ch === ' ') x += size * SPACE;
+    else { g.fillText(ch, x + size * .05, cy); x += g.measureText(ch).width + size * .1; }
+  }
+  g.restore();
+}
 function winBox(f, W, H, mirror) {
   let [x0, y0, x1, y1] = f.win;
   if (mirror) [x0, x1] = [1 - x1, 1 - x0];
@@ -222,7 +300,7 @@ function drawInside(g, i, W, H) {
   if (s.photo) cover(o, s.photo, wx, wy, ww, wh);
   else if (d.art && img['art' + i]) cover(o, img['art' + i], wx, wy, ww, wh);
   else {
-    o.fillStyle = d.paper; o.fillRect(0, 0, W, H);
+    o.fillStyle = pale(d.paper, .45); o.fillRect(0, 0, W, H);
     if (img.paper) { o.save(); o.globalCompositeOperation = 'multiply'; o.globalAlpha = .6; cover(o, img.paper, 0, 0, W, H); o.restore(); }
     o.fillStyle = '#1d1b1b'; o.textAlign = 'center'; o.textBaseline = 'middle';
     fitText(o, d.title, wh * .14, ww * .8); o.fillText(d.title, wx + ww / 2, wy + wh * .47);
@@ -237,13 +315,13 @@ function drawInside(g, i, W, H) {
   if (st) { const sz = Math.min(W, H) * .2, k = sz / Math.max(st.width, st.height);
     g.save(); g.translate(wx + ww * .9, wy + wh * .92); g.rotate(.25); g.drawImage(st, -st.width * k / 2, -st.height * k / 2, st.width * k, st.height * k); g.restore(); }
 }
-function wrap(g, text, maxW) {
+function wrap(text, maxW, measure) {
   const lines = [];
   for (const para of text.split('\n')) {
     let line = '';
     for (const word of para.split(/\s+/).filter(Boolean)) {
       const t = line ? line + ' ' + word : word;
-      if (line && g.measureText(t).width > maxW) { lines.push(line); line = word; } else line = t;
+      if (line && measure(t) > maxW) { lines.push(line); line = word; } else line = t;
     }
     lines.push(line);
   }
@@ -251,28 +329,36 @@ function wrap(g, text, maxW) {
 }
 // inside left: the back of the cover (the Fill, mirrored) with the fan's note on it
 function drawNote(g, i, W, H, draft) {
-  const d = DAYS[i], f = FRAMES[d.frame], n = d.frame;
+  const d = DAYS[i], f = FRAMES[d.frame], style = lettering(i);
   g.clearRect(0, 0, W, H);
-  if (img['fill' + n]) { g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(img['fill' + n], 0, 0, W, H); g.restore(); }
-  if (img.paper) { g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .3; cover(g, img.paper, 0, 0, W, H); g.restore(); }
+  drawCard(g, d.frame, W, H, pale(d.paper, .55), true);
   let [bx, by, bw, bh] = winBox(f, W, H, true);
   bx += bw * .08; bw *= .84; by += bh * .1; bh *= .74;
   const text = (notes[i] || '').trim(), show = text || (draft ? 'write your note below' : '');
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1d1b1b'; g.globalAlpha = text ? 1 : .3;   // the font has its own colours, so fade the hint
+  const lh = { hayley: 1.2, hamlet: 1.15 }[style] || 1.08;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1d1b1b'; g.globalAlpha = text ? 1 : .3;   // the letters have their own colours, so fade the hint
   if (show) {
     let size = Math.min(bh * .2, bw * .2), lines;
     for (;;) {
-      g.font = `${size}px "Ms.Williams Shadow"`; lines = wrap(g, show, bw);
-      const widest = Math.max(...lines.map(l => g.measureText(l).width));
-      if ((lines.length * size * 1.2 <= bh && widest <= bw) || size < 14) break;
+      lines = wrap(show, bw, t => measureRun(g, t, size, style));
+      const widest = Math.max(...lines.map(l => measureRun(g, l, size, style)));
+      if ((lines.length * size * lh <= bh && widest <= bw) || size < 12) break;
       size *= .92;
     }
-    const top = by + bh / 2 - (lines.length - 1) * size * 1.2 / 2;
-    lines.forEach((l, k) => g.fillText(l, bx + bw / 2, top + k * size * 1.2));
+    const top = by + bh / 2 - (lines.length - 1) * size * lh / 2;
+    lines.forEach((l, k) => drawRun(g, l, bx + bw / 2, top + k * size * lh, size, style, k * 31));
   }
-  g.globalAlpha = 1;
-  g.fillStyle = '#1d1b1b'; g.globalAlpha = .55; g.font = `500 ${Math.round(W * .028)}px Geist, sans-serif`;
+  g.globalAlpha = .55; g.fillStyle = '#1d1b1b'; g.font = `500 ${Math.round(W * .028)}px Geist, sans-serif`;
   g.fillText(`DAY ${i + 1} · 12 DAYS OF HAYLEY`, bx + bw / 2, by + bh + bh * .12); g.globalAlpha = 1;
+}
+// the closed card: lace over coloured card, with the day number in Ms.Williams
+function drawFront(g, i, W, H) {
+  const d = DAYS[i], f = FRAMES[d.frame], [wx, wy, ww, wh] = winBox(f, W, H);
+  g.clearRect(0, 0, W, H);
+  drawCard(g, d.frame, W, H, d.paper, false);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  fitText(g, String(i + 1), Math.min(wh * .4, ww * .62), ww * .8);
+  g.fillText(String(i + 1), wx + ww / 2, wy + wh / 2);
 }
 
 /* ---------- the calendar grid ---------- */
@@ -283,17 +369,17 @@ function buildDoors() {
     const f = FRAMES[d.frame], ar = f.w / f.h;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'door';
     b.innerHTML = `<span class="slot"><span class="mini" style="width:${Math.min(100, 133.3 * ar).toFixed(1)}%;aspect-ratio:${f.w}/${f.h};--r:${[-2, 1.5, -1, 2, -1.5, 1, 1.8, -2.2, .8, -1.2, 2.4, -.6][i]}deg">
-      <canvas></canvas><span class="cv"><img src="kit/frame-${d.frame}-fill.webp" alt=""><span class="num">${i + 1}</span></span></span></span><span class="tag"></span>`;
+      <canvas></canvas><span class="cv"><canvas></canvas></span></span></span><span class="tag"></span>`;
     b.onclick = () => tryOpen(i);
     $('doors').appendChild(b); doors.push(b);
     if (dayDate(i).toDateString() === today.toDateString()) b.classList.add('today');
   });
   refreshDoors();
 }
-function thumb(i) {
-  const f = FRAMES[DAYS[i].frame], c = doors[i].querySelector('canvas'), k = 360 / f.h;
-  c.width = Math.round(f.w * k); c.height = 360;
-  const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); drawInside(g, i, c.width, c.height);
+function thumb(i, open) {
+  const f = FRAMES[DAYS[i].frame], [inner, front] = doors[i].querySelectorAll('canvas'), k = 480 / f.h, w = Math.round(f.w * k);
+  if (!front.dataset.done) { front.dataset.done = 1; front.width = w; front.height = 480; drawFront(front.getContext('2d'), i, w, 480); }
+  if (open) { inner.width = w; inner.height = 480; drawInside(inner.getContext('2d'), i, w, 480); }
 }
 function refreshDoors() {
   DAYS.forEach((d, i) => {
@@ -301,7 +387,7 @@ function refreshDoors() {
     b.classList.toggle('locked', !open); b.classList.toggle('opened', open && seen);
     b.querySelector('.tag').textContent = !open ? fmt(dayDate(i)) : seen ? 'opened' : 'open me';
     b.setAttribute('aria-label', `Day ${i + 1}, ${fmt(dayDate(i))}: ${!open ? 'locked' : seen ? d.title : 'ready to open'}`);
-    if (ready && open) thumb(i);
+    if (ready) thumb(i, open);
   });
   $('when').textContent = `${fmt(START)} – ${fmt(dayDate(11))}${PREVIEW ? ' · preview: every card is open' : ''}`;
 }
@@ -336,14 +422,14 @@ function setAng(a) {
 }
 function drawStage() {
   const f = FRAMES[DAYS[cur].frame];
-  for (const c of [$('inside'), $('note')]) { c.width = f.w; c.height = f.h; }
+  for (const c of [$('inside'), $('note'), $('front')]) { c.width = f.w; c.height = f.h; }
+  drawFront($('front').getContext('2d'), cur, f.w, f.h);
   drawInside($('inside').getContext('2d'), cur, f.w, f.h);
   drawNote($('note').getContext('2d'), cur, f.w, f.h, true);
 }
 function openDay(i) {
   cur = i; const d = DAYS[i];
   $('dayTitle').textContent = `Day ${i + 1}`;
-  $('coverImg').src = `kit/frame-${d.frame}-fill.webp`; $('coverNum').textContent = i + 1;
   $('noteText').value = notes[i] || ''; $('status').textContent = '';
   $('tools').classList.toggle('dim', !opened.has(i));
   syncTools(); layout(); drawStage();
@@ -382,7 +468,11 @@ function syncTools() {
   const s = state(cur);
   $('stickers').querySelectorAll('.stk').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === s.sticker)));
   $('noPhoto').hidden = !s.photo;
+  $('fonts').querySelectorAll('.pill').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === lettering(cur))));
 }
+Object.entries(LETTERING).forEach(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.dataset.k = k; b.textContent = label;
+  b.onclick = () => { letters[cur] = k; keep('hayley12-fonts', letters); syncTools(); const f = FRAMES[DAYS[cur].frame]; drawNote($('note').getContext('2d'), cur, f.w, f.h, true); };
+  $('fonts').appendChild(b); });
 ['none', ...STICKERS].forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'stk'; b.dataset.k = k; b.setAttribute('aria-label', k === 'none' ? 'No sticker' : k.replace('-', ' '));
   b.innerHTML = k === 'none' ? '<span aria-hidden="true">–</span>' : `<img src="kit/${k}.webp" alt="">`;
   b.onclick = () => { state(cur).sticker = k; syncTools(); drawStage(); }; $('stickers').appendChild(b); });
@@ -430,8 +520,9 @@ Promise.all([
   load('paper', 'kit/paper.webp'),
   ...used.flatMap(n => [load('outline' + n, `kit/frame-${n}-outline.webp`), load('fill' + n, `kit/frame-${n}-fill.webp`), load('win' + n, `kit/frame-${n}-win.webp`)]),
   ...STICKERS.map(k => load(k, `kit/${k}.webp`)),
+  load('beads-candy', 'kit/beads-candy.webp'), load('beads-pearl', 'kit/beads-pearl.webp'),
   ...DAYS.map((d, i) => d.art ? load('art' + i, d.art) : null),
-  document.fonts.load('80px "Ms.Williams Shadow"', 'A'), document.fonts.load('500 20px Geist', 'A'),
+  document.fonts.load('80px "Ms.Williams Shadow"', 'A'), document.fonts.load('40px Hamlet', 'A'), document.fonts.load('500 20px Geist', 'A'),
 ]).then(() => { ready = true; refreshDoors(); if (cur >= 0) drawStage(); });
 })();
 </script>
